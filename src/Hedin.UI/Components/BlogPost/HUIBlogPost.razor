@@ -15,7 +15,24 @@
         <MudText Typo="Typo.h2" Class="mb-3 hui-text-semibold">@SubHeader</MudText>
     }
     <MudText Class="mb-3" Typo="Typo.body1" Style="white-space: pre-line">
+        @if (RenderLinks)
+        {
+            foreach (var segment in GetBodySegments())
+            {
+                if (segment.IsLink)
+                {
+                    <MudLink Href="@segment.Url" Target="_blank" rel="noopener noreferrer" Typo="Typo.inherit" Underline="Underline.Always">@segment.Text</MudLink>
+                }
+                else
+                {
+                    @segment.Text
+                }
+            }
+        }
+        else
+        {
             @GetBodyText()
+        }
     </MudText>
     @if (isBodyTooLong)
     {
@@ -72,10 +89,27 @@
     /// Controls the text truncation behavior.
     /// </summary>
     [Parameter] public int MaxBodyLength { get; set; } = 300;
+
+    /// <summary>
+    /// Renders <c>[label](url)</c> and bare <c>http(s)://</c> URLs in the body text as links that open in a new tab.
+    /// Only http and https URLs become links. MaxBodyLength then counts visible characters and never splits a link.
+    /// </summary>
+    [Parameter] public bool RenderLinks { get; set; }
+
     private bool showMore = false;
-    private bool isBodyTooLong => BodyText.Length > MaxBodyLength;
+    private IReadOnlyList<BlogPostBodySegment> bodySegments = [];
+    private bool isBodyTooLong => RenderLinks
+        ? BlogPostBodyParser.VisibleLength(bodySegments) > MaxBodyLength
+        : BodyText.Length > MaxBodyLength;
+
+    protected override void OnParametersSet()
+    {
+        bodySegments = RenderLinks ? BlogPostBodyParser.Parse(BodyText) : [];
+    }
 
     private void HandleShowMoreClick() => showMore = !showMore;
     private string GetBodyText() => showMore ? BodyText : GetTruncatedBody();
     private string GetTruncatedBody() => isBodyTooLong ? BodyText.Substring(0, MaxBodyLength) + "..." : BodyText;
+    private IReadOnlyList<BlogPostBodySegment> GetBodySegments() =>
+        showMore || !isBodyTooLong ? bodySegments : BlogPostBodyParser.Truncate(bodySegments, MaxBodyLength);
 }
