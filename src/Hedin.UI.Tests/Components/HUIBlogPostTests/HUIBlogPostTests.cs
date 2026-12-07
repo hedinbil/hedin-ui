@@ -1,4 +1,4 @@
-using Bunit;
+﻿using Bunit;
 using Shouldly;
 using Microsoft.AspNetCore.Components;
 using Hedin.UI.Tests.Base;
@@ -17,7 +17,8 @@ public class HUIBlogPostTests : UiTestBase
         string? imgSrc = null,
         string? imgAlt = null,
         bool imgLazyLoad = false,
-        int maxBodyLength = 300)
+        int maxBodyLength = 300,
+        bool renderLinks = false)
     {
         return Render<HUIBlogPost>(parameters => parameters
             .Add(p => p.Header, header)
@@ -28,6 +29,7 @@ public class HUIBlogPostTests : UiTestBase
             .Add(p => p.ImgAlt, imgAlt)
             .Add(p => p.ImgLazyLoad, imgLazyLoad)
             .Add(p => p.MaxBodyLength, maxBodyLength)
+            .Add(p => p.RenderLinks, renderLinks)
         );
     }
 
@@ -288,5 +290,199 @@ public class HUIBlogPostTests : UiTestBase
         // Assert
         showMoreLink.GetAttribute("class").ShouldContain("mb-3");
         showMoreLink.GetAttribute("class").ShouldContain("mud-link");
+    }
+
+    private static AngleSharp.Dom.IElement[] BodyLinks(IRenderedComponent<HUIBlogPost> cut) =>
+        cut.Find("p").QuerySelectorAll("a").ToArray();
+
+    [Fact]
+    public void Does_Not_Render_Links_When_RenderLinks_False()
+    {
+        // Arrange & Act
+        var cut = RenderComponentWithParams(bodyText: "Read [more](https://example.com) at https://example.com");
+
+        // Assert
+        BodyLinks(cut).ShouldBeEmpty();
+        cut.Find("p").TextContent.ShouldBe("Read [more](https://example.com) at https://example.com");
+    }
+
+    [Fact]
+    public void Renders_Labelled_Link_That_Opens_In_New_Tab()
+    {
+        // Arrange & Act
+        var cut = RenderComponentWithParams(bodyText: "Read [the press room](https://example.com/press) now", renderLinks: true);
+
+        // Assert
+        var link = BodyLinks(cut).ShouldHaveSingleItem();
+        link.TextContent.ShouldBe("the press room");
+        link.GetAttribute("href").ShouldBe("https://example.com/press");
+        link.GetAttribute("target").ShouldBe("_blank");
+        link.GetAttribute("rel").ShouldBe("noopener noreferrer");
+        link.GetAttribute("class").ShouldContain("mud-link-underline-always");
+        cut.Find("p").TextContent.ShouldBe("Read the press room now");
+    }
+
+    [Fact]
+    public void Renders_Bare_Url_As_Link()
+    {
+        // Arrange & Act
+        var cut = RenderComponentWithParams(bodyText: "See https://example.com/a?b=c#/ for details", renderLinks: true);
+
+        // Assert
+        var link = BodyLinks(cut).ShouldHaveSingleItem();
+        link.TextContent.ShouldBe("https://example.com/a?b=c#/");
+        link.GetAttribute("href").ShouldBe("https://example.com/a?b=c#/");
+        cut.Find("p").TextContent.ShouldBe("See https://example.com/a?b=c#/ for details");
+    }
+
+    [Theory]
+    [InlineData("Visit https://example.com/x.", "https://example.com/x", ".")]
+    [InlineData("Visit https://example.com/x, then", "https://example.com/x", ", then")]
+    [InlineData("Visit https://example.com/x!?", "https://example.com/x", "!?")]
+    [InlineData("(see https://example.com/x)", "https://example.com/x", ")")]
+    [InlineData("Visit https://en.wikipedia.org/wiki/Foo_(bar).", "https://en.wikipedia.org/wiki/Foo_(bar)", ".")]
+    public void Excludes_Trailing_Punctuation_And_Unmatched_Parenthesis_From_Bare_Url(string bodyText, string expectedUrl, string expectedTail)
+    {
+        // Arrange & Act
+        var cut = RenderComponentWithParams(bodyText: bodyText, renderLinks: true);
+
+        // Assert
+        BodyLinks(cut).ShouldHaveSingleItem().GetAttribute("href").ShouldBe(expectedUrl);
+        cut.Find("p").TextContent.ShouldBe(bodyText);
+        cut.Find("p").TextContent.ShouldEndWith(expectedUrl + expectedTail);
+    }
+
+    [Theory]
+    [InlineData("[click](javascript:alert(1))")]
+    [InlineData("[mail](mailto:someone@example.com)")]
+    [InlineData("[relative](/some/page)")]
+    [InlineData("[no scheme](www.example.com)")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("ftp://example.com/file")]
+    [InlineData("https://")]
+    [InlineData("[x](http:javascript:alert(1))")]
+    [InlineData("[x](data:text/html,<script>alert(1)</script>)")]
+    [InlineData("http://x\"onmouseover=alert(1)")]
+    public void Keeps_Non_Http_Links_As_Plain_Text(string bodyText)
+    {
+        // Arrange & Act
+        var cut = RenderComponentWithParams(bodyText: bodyText, renderLinks: true);
+
+        // Assert
+        BodyLinks(cut).ShouldBeEmpty();
+        cut.Find("p").TextContent.ShouldBe(bodyText);
+    }
+
+    [Fact]
+    public void Links_Only_The_Bare_Url_In_A_Malformed_Labelled_Link()
+    {
+        // Arrange & Act
+        var cut = RenderComponentWithParams(bodyText: "[broken](https://example.com", renderLinks: true);
+
+        // Assert
+        BodyLinks(cut).ShouldHaveSingleItem().GetAttribute("href").ShouldBe("https://example.com/");
+        cut.Find("p").TextContent.ShouldBe("[broken](https://example.com");
+    }
+
+    [Fact]
+    public void Renders_Normalised_Url_As_Href()
+    {
+        // Arrange & Act
+        var cut = RenderComponentWithParams(bodyText: @"[x](https:/\example.com/a)", renderLinks: true);
+
+        // Assert
+        BodyLinks(cut).ShouldHaveSingleItem().GetAttribute("href").ShouldBe("https://example.com/a");
+    }
+
+    [Fact]
+    public void Uses_Url_As_Label_When_Label_Is_Empty()
+    {
+        // Arrange & Act
+        var cut = RenderComponentWithParams(bodyText: "[](https://example.com)", renderLinks: true);
+
+        // Assert
+        var link = BodyLinks(cut).ShouldHaveSingleItem();
+        link.TextContent.ShouldBe("https://example.com");
+        link.GetAttribute("href").ShouldBe("https://example.com/");
+    }
+
+    [Fact]
+    public void Escapes_Markup_In_Labels_And_Text()
+    {
+        // Arrange & Act
+        var cut = RenderComponentWithParams(bodyText: "<b>bold</b> [<i>x</i>](https://example.com)", renderLinks: true);
+
+        // Assert
+        cut.Find("p").QuerySelectorAll("b, i").ShouldBeEmpty();
+        cut.Find("p").TextContent.ShouldBe("<b>bold</b> <i>x</i>");
+    }
+
+    [Fact]
+    public void Keeps_Line_Breaks_Around_Links()
+    {
+        // Arrange & Act
+        var cut = RenderComponentWithParams(bodyText: "Line one\nhttps://example.com\nLine three", renderLinks: true);
+
+        // Assert
+        cut.Find("p").GetAttribute("style").ShouldContain("white-space: pre-line");
+        cut.Find("p").TextContent.ShouldBe("Line one\nhttps://example.com\nLine three");
+    }
+
+    [Fact]
+    public void Counts_Only_Visible_Characters_Towards_MaxBodyLength()
+    {
+        // Arrange
+        var bodyText = "[short](https://example.com/" + new string('x', 200) + ")";
+
+        // Act
+        var cut = RenderComponentWithParams(bodyText: bodyText, maxBodyLength: 10, renderLinks: true);
+
+        // Assert
+        cut.Markup.ShouldNotContain("Show More");
+        cut.Find("p").TextContent.ShouldBe("short");
+    }
+
+    [Fact]
+    public void Keeps_Whole_Link_When_Truncation_Falls_Inside_It()
+    {
+        // Arrange
+        var bodyText = "Hello [press room](https://example.com/press) and more text after the link";
+
+        // Act
+        var cut = RenderComponentWithParams(bodyText: bodyText, maxBodyLength: 10, renderLinks: true);
+
+        // Assert
+        BodyLinks(cut).ShouldHaveSingleItem().TextContent.ShouldBe("press room");
+        cut.Find("p").TextContent.ShouldBe("Hello press room...");
+        cut.Markup.ShouldContain("Show More");
+    }
+
+    [Fact]
+    public void Truncates_Plain_Text_Before_Link_On_Visible_Characters()
+    {
+        // Arrange
+        var bodyText = new string('a', 20) + " https://example.com";
+
+        // Act
+        var cut = RenderComponentWithParams(bodyText: bodyText, maxBodyLength: 10, renderLinks: true);
+
+        // Assert
+        BodyLinks(cut).ShouldBeEmpty();
+        cut.Find("p").TextContent.ShouldBe(new string('a', 10) + "...");
+    }
+
+    [Fact]
+    public void ShowMore_Reveals_Links_After_Truncation()
+    {
+        // Arrange
+        var bodyText = new string('a', 20) + " https://example.com/x end";
+        var cut = RenderComponentWithParams(bodyText: bodyText, maxBodyLength: 10, renderLinks: true);
+
+        // Act
+        cut.Find("a").Click();
+
+        // Assert
+        BodyLinks(cut).ShouldHaveSingleItem().GetAttribute("href").ShouldBe("https://example.com/x");
+        cut.Find("p").TextContent.ShouldBe(bodyText);
     }
 }

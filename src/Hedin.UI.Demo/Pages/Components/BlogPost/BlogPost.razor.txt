@@ -5,7 +5,8 @@
                      BodyText="@blog.bodyText"
                      ImgAlt=""
                      ImgLazyLoad="true"
-                     ImgSrc="@blog.ImgSrc">
+                     ImgSrc="@blog.ImgSrc"
+                     RenderLinks="@blog.RenderLinks">
         <HeaderContent>
             <section class="d-flex justify-space-between pb-3">
                 <span class="d-flex gap-3 align-center">
@@ -46,6 +47,7 @@
 @code {
     private bool isAdmin = true;
     private static readonly string veryLongText = @"Lorem ipsum dolor sit amet consectetur. asdasd asdasdad Leo commodo potenti mattis interdum feugiat scelerisque. Arcu etiam cursus netus morbi netus augue et. Amet tortor fermentum vel laoreet commodo pellentesque sit. Vel nullam nunc ac metus eleifend non feugiat eros. Et sem molestie congue ut turpis imperdiet eu sit leo. Arcu ut a amet blandit accumsan vitae. Id commodo vitae arcu in ac eget. Fermentum aliquam sed erat aliquet nisi sit urna erat. Ut vitae facilisis volutpat etiam commodo egestas. Dictumst scelerisque cras faucibus volutpat. Posuere purus rhoncus elementum id eget eros eleifend ornare lacus. Mauris sagittis auctor tincidunt id enim. Tristique lobortis at nulla nibh.";
+    private static readonly string textWithLinks = "Read more in [the documentation](https://hedin-ui.hedinit.io/) or on GitHub: https://github.com/hedinbil/hedin-ui.\nOnly http and https links are rendered; [this one](javascript:void(0)) stays plain text.";
     private static readonly List<HUIAttachmentModel> attachments = new() {
     new() { BlobPath = "BlogPathTest", Filename = "Testfile.txt", Id = 0, UploadDate = DateTime.Now, UploadedBy = "Mr.Goodshow" },
     new () { BlobPath = "BlogPathTest2", Filename = "Testfile2.txt", Id = 0, UploadDate = DateTime.Now, UploadedBy = "Mr.Goodshow again" }
@@ -57,7 +59,8 @@
         new Blog("Test Header", "Test SubHeader", veryLongText, "./blog.png", "Demo Alt Text", DateTime.Now, "Hedin IT", attachments),
         new Blog("Test Header", "Test SubHeader", veryLongText, null, null, DateTime.Now, "Hedin IT", null),
         new Blog("Test Header", "Test SubHeader", veryLongText, "./blog.png", "Demo Alt Text", DateTime.Now, "Hedin IT", attachments),
-        new Blog("Test Header", "Test SubHeader", veryLongText, "./blog.png", "Demo Alt Text", DateTime.Now, "Hedin IT", null)
+        new Blog("Test Header", "Test SubHeader", veryLongText, "./blog.png", "Demo Alt Text", DateTime.Now, "Hedin IT", null),
+        new Blog("Links", "RenderLinks=\"true\"", textWithLinks, null, null, DateTime.Now, "Hedin IT", null, RenderLinks: true)
     };
-    private record Blog(string Header, string SubHeader, string bodyText, string? ImgSrc, string? ImgAlt, DateTime PublishedDate, string PublisherName, List<HUIAttachmentModel>? Attchments);
+    private record Blog(string Header, string SubHeader, string bodyText, string? ImgSrc, string? ImgAlt, DateTime PublishedDate, string PublisherName, List<HUIAttachmentModel>? Attchments, bool RenderLinks = false);
 }
