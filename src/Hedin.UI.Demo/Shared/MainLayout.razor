@@ -18,6 +18,7 @@
         <ChildContent>
             <MudText>@_currentVersion</MudText>
             <MudSpacer />
+            <HUICommandPaletteButton Items="_menuItems" EnableHotkey="true" RequireAuthorization="false" MergeSubItemWithGroup="false" Class="mr-2" />
             <span class="d-flex gap-1">
                 <HUIIconButton Icon="@(_darkMode ? @Icons.Material.Rounded.DarkMode : Icons.Material.Rounded.WbSunny)" OnClick="HandleThemeButtonClick" Tooltip="Toggle theme"></HUIIconButton>
                 <MudBadge Dot="true" Color="Color.Info" Overlap="true">

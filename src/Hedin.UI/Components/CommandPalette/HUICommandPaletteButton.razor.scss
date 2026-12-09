@@ -1,0 +1,40 @@
+.hui-cp-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 200px;
+    height: 34px;
+    padding: 0 8px 0 10px;
+    border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: var(--mud-default-borderradius);
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-secondary);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+
+    &:hover {
+        border-color: var(--mud-palette-text-primary);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--mud-palette-primary);
+        outline-offset: 2px;
+    }
+}
+
+.hui-cp-trigger-text {
+    flex: 1;
+    text-align: left;
+}
+
+.hui-cp-trigger-kbd {
+    padding: 0 6px;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 0.7rem;
+    line-height: 18px;
+    background: var(--mud-palette-background-gray);
+}

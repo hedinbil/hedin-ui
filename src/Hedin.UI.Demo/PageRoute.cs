@@ -57,6 +57,7 @@
         public const string NavMenu = $"{Menus}/nav-menu";
         public const string NavMenuDrawer = $"{Menus}/nav-menu-drawer";
         public const string NavMenuHorizontal = $"{Menus}/nav-menu-horizontal";
+        public const string CommandPalette = $"{Menus}/command-palette";
         
         public const string Breadcrumbs = $"{Components}/breadcrumbs";
         public const string SuggestionBox = $"{Components}/suggestionbox";

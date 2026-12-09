@@ -1,0 +1,31 @@
+﻿@attribute [Route(PageRoute.CommandPalette)]
+@attribute [Route(PageRoute.CommandPalette + "/{*DemoPath}")]
+@attribute [HUIPageSettings("Command Palette")]
+
+<DemoPageLayout TItem="CommandPalette" HUIComponent="typeof(HUICommandPaletteButton)" ChildHUIComponent="[typeof(HUICommandPalette)]">
+    <MudText Class="mb-2">
+        A Ctrl K page search over the same <code>List&lt;HUIMenuItem&gt;</code> you pass to <code>HUINavMenu</code>.
+        Every word must occur in the page name or its menu path: "ordering rows" finds Procurement › Ordering › Rows.
+    </MudText>
+    <MudText Class="mb-6">
+        Press Ctrl K (⌘K on Mac) anywhere in this demo to search its side menu: the app bar has a button with <code>EnableHotkey="true"</code>.
+        Opening a page expands the side menu to it.
+    </MudText>
+
+    <DemoExample ComponentType="typeof(Hedin.UI.Demo.Pages.Components.NavMenu.CommandPalette.Examples.Default)">
+        Search a menu tree. Names such as Orders repeat, so each result shows its menu path. Disabled items are left out.
+    </DemoExample>
+
+    <DemoExample ComponentType="typeof(Hedin.UI.Demo.Pages.Components.NavMenu.CommandPalette.Examples.WithProvider)">
+        Add searches that are not pages through <code>IHUICommandPaletteProvider</code>. A provider is scoped by default: the palette offers
+        "Search Sales orders" and calls it only after the user picks that row (Tab or Enter) or types a keyword and a space, so a page search
+        never hits your service. Open straight into a search with <code>OpenAsync(provider)</code>. Set <code>Mode</code> to
+        <code>Global</code> for cheap searches that should run on every query. Calls are debounced and cancelled on each keystroke, and a
+        provider that fails hides its group without affecting page results.
+    </DemoExample>
+</DemoPageLayout>
+
+@code {
+    /// <summary>Sub-path used by the demo menu's pages, so opening one stays on this page.</summary>
+    [Parameter] public string? DemoPath { get; set; }
+}

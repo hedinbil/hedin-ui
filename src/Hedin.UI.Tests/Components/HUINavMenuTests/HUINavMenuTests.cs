@@ -1,4 +1,4 @@
-using Bunit;
+﻿using Bunit;
 using Shouldly;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
@@ -157,6 +157,24 @@ public class HUINavMenuTests : UiTestBase
         cut.Instance.RequireAuthorization.ShouldBeFalse();
     }
 
+    [Fact]
+    public void Merged_Single_Child_Name_Does_Not_Grow_On_Rerender()
+    {
+        // Arrange
+        var group = new HUIMenuItem("Inventory", "/inventory", null);
+        group.SubItems.Add(new HUIMenuItem("Stock", "/inventory/stock", null));
+        var items = new List<HUIMenuItem> { group };
+
+        // Act
+        var cut = RenderComponentWithParams(items: items, requireAuthorization: false, mergeSubItemWithGroup: true);
+        cut.Render();
+        cut.Render();
+
+        // Assert
+        cut.Markup.ShouldContain("Inventory Stock");
+        cut.Markup.ShouldNotContain("Inventory Inventory");
+        group.SubItems[0].DisplayName.ShouldBe("Stock");
+    }
     [Fact]
     public void Sets_MergeSubItemWithGroup_When_True()
     {

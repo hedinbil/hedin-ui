@@ -1,0 +1,181 @@
+﻿@namespace Hedin.UI
+@implements IAsyncDisposable
+@inject IDialogService DialogService
+@inject InternaHUIlLocalizer Localizer
+@inject IJSRuntime JsRuntime
+
+@if (IconOnly)
+{
+    <HUITooltip Text="@($"{ButtonText} ({ShortcutText})")">
+        <MudIconButton Icon="@Icons.Material.Outlined.Search"
+                       Class="@($"hui-cp-trigger-icon {Class}".Trim())"
+                       Style="@Style"
+                       Size="Size.Medium"
+                       aria-label="@ButtonText"
+                       aria-keyshortcuts="Control+K Meta+K"
+                       OnClick="() => OpenAsync()" />
+    </HUITooltip>
+}
+else
+{
+    <button type="button"
+            class="@($"hui-cp-trigger {Class}".Trim())"
+            style="@Style"
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Control+K Meta+K"
+            @onclick="() => OpenAsync()">
+        <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" />
+        <span class="hui-cp-trigger-text">@ButtonText</span>
+        <kbd class="hui-cp-trigger-kbd">@ShortcutText</kbd>
+    </button>
+}
+
+@code {
+    /// <summary>The menu tree to search: the same list passed to <see cref="HUINavMenu"/>.</summary>
+    [Parameter, EditorRequired] public List<HUIMenuItem> Items { get; set; } = [];
+
+    /// <summary>Registers Ctrl K (Cmd K on Mac) on the document to open the palette. Only one palette owns the hotkey.</summary>
+    [Parameter] public bool EnableHotkey { get; set; }
+
+    /// <summary>Searches that are not menu pages, such as orders by number. See <see cref="IHUICommandPaletteProvider"/>.</summary>
+    [Parameter] public IEnumerable<IHUICommandPaletteProvider> Providers { get; set; } = [];
+
+    /// <summary>The most page rows to show.</summary>
+    [Parameter] public int MaxPageResults { get; set; } = 8;
+
+    /// <summary>Same meaning as on <see cref="HUINavMenu"/>.</summary>
+    [Parameter] public bool RequireAuthorization { get; set; } = true;
+
+    /// <summary>Also list groups that have a <see cref="HUIMenuItem.Url"/>. Use it when the menu navigates on group click.</summary>
+    [Parameter] public bool IncludeGroups { get; set; }
+
+    /// <summary>Set it to the value given to <see cref="HUINavMenu.MergeSubItemWithGroup"/>, so names match the menu.</summary>
+    [Parameter] public bool MergeSubItemWithGroup { get; set; } = true;
+
+    /// <summary>The input placeholder. Defaults to a translated "Search pages…".</summary>
+    [Parameter] public string? Placeholder { get; set; }
+
+    /// <summary>Shows only a search icon, for app bars.</summary>
+    [Parameter] public bool IconOnly { get; set; }
+
+    /// <summary>The button text. Defaults to a translated "Search".</summary>
+    [Parameter] public string? Text { get; set; }
+
+    /// <summary>Extra CSS classes for the trigger.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Extra inline styles for the trigger.</summary>
+    [Parameter] public string? Style { get; set; }
+
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<HUICommandPaletteButton>? _dotNetRef;
+    private int _hotkeyId;
+    private bool _isMac;
+    private bool _isOpen;
+
+    private string ButtonText => Text ?? Localizer["HUICommandPalette.ButtonText"].Value;
+    private string ShortcutText => _isMac ? "⌘K" : "Ctrl K";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (firstRender)
+            {
+                _module = await JsRuntime.InvokeAsync<IJSObjectReference>(
+                    "import", "./_content/Hedin.UI/Components/CommandPalette/HUICommandPalette.razor.js");
+                if (_module is null)
+                    return;
+                var isMac = await _module.InvokeAsync<bool>("isMac");
+                if (isMac != _isMac)
+                {
+                    _isMac = isMac;
+                    StateHasChanged();
+                }
+            }
+
+            await SyncHotkeyAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    private async Task SyncHotkeyAsync()
+    {
+        if (_module is null)
+            return;
+
+        if (EnableHotkey && _hotkeyId == 0)
+        {
+            _dotNetRef ??= DotNetObjectReference.Create(this);
+            _hotkeyId = await _module.InvokeAsync<int>("registerHotkey", _dotNetRef);
+        }
+        else if (!EnableHotkey && _hotkeyId != 0)
+        {
+            await _module.InvokeVoidAsync("unregisterHotkey", _hotkeyId);
+            _hotkeyId = 0;
+        }
+    }
+
+    /// <summary>Called by the Ctrl K / Cmd K listener.</summary>
+    [JSInvokable]
+    public Task OpenFromHotkey() => InvokeAsync(() => OpenCoreAsync(rememberFocus: false, scope: null));
+
+    /// <summary>Opens the palette, unless it is already open. Focus returns to the element that had it when the palette closes.</summary>
+    public Task OpenAsync() => OpenCoreAsync(rememberFocus: true, scope: null);
+
+    /// <summary>
+    /// Opens the palette inside <paramref name="scope"/>'s search, such as from a "Find order" button.
+    /// The provider does not need to be in <see cref="Providers"/>.
+    /// </summary>
+    public Task OpenAsync(IHUICommandPaletteProvider? scope) => OpenCoreAsync(rememberFocus: true, scope);
+
+    private async Task OpenCoreAsync(bool rememberFocus, IHUICommandPaletteProvider? scope)
+    {
+        if (_isOpen)
+            return;
+        _isOpen = true;
+
+        try
+        {
+            if (rememberFocus && _module is not null)
+                await _module.InvokeVoidAsync("rememberFocus");
+
+            var parameters = new DialogParameters<HUICommandPalette>
+            {
+                { p => p.Items, Items },
+                { p => p.Providers, Providers },
+                { p => p.MaxPageResults, MaxPageResults },
+                { p => p.RequireAuthorization, RequireAuthorization },
+                { p => p.IncludeGroups, IncludeGroups },
+                { p => p.MergeSubItemWithGroup, MergeSubItemWithGroup },
+                { p => p.Placeholder, Placeholder },
+                { p => p.InitialScope, scope },
+            };
+            var dialog = await DialogService.ShowAsync<HUICommandPalette>(null, parameters, HUICommandPalette.DefaultDialogOptions);
+            await dialog.Result;
+
+            if (_module is not null)
+                await _module.InvokeVoidAsync("restoreFocus");
+        }
+        catch (JSDisconnectedException) { }
+        finally
+        {
+            _isOpen = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                if (_hotkeyId != 0)
+                    await _module.InvokeVoidAsync("unregisterHotkey", _hotkeyId);
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+        _dotNetRef?.Dispose();
+    }
+}

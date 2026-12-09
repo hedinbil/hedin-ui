@@ -1,0 +1,45 @@
+﻿@implements IDisposable
+@inject NavigationManager NavigationManager
+
+<MudGrid>
+    <MudItem xs="12" md="5">
+        <div class="d-flex flex-column gap-3">
+            @* Pass the same list you give HUINavMenu. *@
+            <HUICommandPaletteButton Items="_menuItems" RequireAuthorization="false" />
+            <MudText Typo="Typo.body2">Try "orders", "ordering rows", "sync" or "stock".</MudText>
+            <MudText Typo="Typo.body2">Current page: <b>@_currentPage</b></MudText>
+        </div>
+    </MudItem>
+    <MudItem xs="12" md="7">
+        <MudPaper Outlined="true" Style="max-width: 320px">
+            @* Groups start collapsed; the palette expands the path to the page you open. *@
+            <HUINavMenu Items="_menuItems" Expanded="false" RequireAuthorization="false" />
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private readonly List<HUIMenuItem> _menuItems = DemoMenu.Build();
+    private string _currentPage = "-";
+
+    protected override void OnInitialized()
+    {
+        NavigationManager.LocationChanged += HandleLocationChanged;
+        UpdateCurrentPage();
+    }
+
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        UpdateCurrentPage();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void UpdateCurrentPage()
+    {
+        var path = "/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri).Split('?', '#')[0];
+        var prefix = PageRoute.CommandPalette + "/";
+        _currentPage = path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? path[prefix.Length..] : "-";
+    }
+
+    public void Dispose() => NavigationManager.LocationChanged -= HandleLocationChanged;
+}

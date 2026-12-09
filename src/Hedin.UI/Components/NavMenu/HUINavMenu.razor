@@ -66,19 +66,25 @@
         base.OnInitialized();
     }
 
-    private RenderFragment GetMenuItemsRecursively(HUIMenuItem menuItem, int currentLevel = 0)
+    private RenderFragment GetMenuItemsRecursively(HUIMenuItem menuItem, int currentLevel = 0, string? namePrefix = null)
     {
+        // A group with a single child is merged and the child is shown as "Group Child". The name is built here
+        // instead of being written back to DisplayName, so re-rendering does not repeat the group name.
+        var displayName = namePrefix is null
+            ? Localizer[menuItem.DisplayName].Value
+            : $"{namePrefix} {Localizer[menuItem.DisplayName].Value}";
+
         if (currentLevel == LevelsToRender || (LevelsToRender < 0 && menuItem.SubItems.Count == 0))
         {
             // Reached the specified level or a leaf node, render the menu item
             return @<AuthorizeView Policy="@menuItem.Policy">
         <Authorized>
-            @GetLinkFragment(menuItem)
+            @GetLinkFragment(menuItem, displayName)
         </Authorized>
         <NotAuthorized>
             @if (!RequireAuthorization)
         {
-            @GetLinkFragment(menuItem)
+            @GetLinkFragment(menuItem, displayName)
         }
         </NotAuthorized>
     </AuthorizeView>;
@@ -88,12 +94,12 @@
             // If merging is disabled and the next level is the specified level, render the group as a normal item
             return @<AuthorizeView Policy="@menuItem.Policy">
         <Authorized>
-            @GetLinkFragment(menuItem)
+            @GetLinkFragment(menuItem, displayName)
         </Authorized>
         <NotAuthorized>
             @if (!RequireAuthorization)
         {
-            @GetLinkFragment(menuItem)
+            @GetLinkFragment(menuItem, displayName)
         }
         </NotAuthorized>
     </AuthorizeView>;
@@ -103,53 +109,52 @@
             // Continue rendering recursively
             if (!MergeSubItemWithGroup && menuItem.SubItems.Count > 0)
             {
-                return GetGroupItem(menuItem, currentLevel);
+                return GetGroupItem(menuItem, currentLevel, displayName);
             }
             else
             {
                 if (menuItem.SubItems.Count == 1)
                 {
-                    menuItem.SubItems.First().DisplayName = $"{Localizer[menuItem.DisplayName]} {Localizer[menuItem.SubItems.First().DisplayName]}";
-                    return GetMenuItemsRecursively(menuItem.SubItems.First(), currentLevel + 1);
+                    return GetMenuItemsRecursively(menuItem.SubItems.First(), currentLevel + 1, displayName);
                 }
                 if (menuItem.SubItems.Count > 0)
                 {
-                    return GetGroupItem(menuItem, currentLevel);
+                    return GetGroupItem(menuItem, currentLevel, displayName);
                 }
             }
             return @<AuthorizeView Policy="@menuItem.Policy">
         <Authorized>
-            @GetLinkFragment(menuItem)
+            @GetLinkFragment(menuItem, displayName)
         </Authorized>
         <NotAuthorized>
             @if (!RequireAuthorization)
         {
-            @GetLinkFragment(menuItem)
+            @GetLinkFragment(menuItem, displayName)
         }
         </NotAuthorized>
     </AuthorizeView>;
         }
     }
 
-    private RenderFragment GetGroupItem(HUIMenuItem menuItem, int currentLevel)
+    private RenderFragment GetGroupItem(HUIMenuItem menuItem, int currentLevel, string displayName)
     {
         return
     @<AuthorizeView Policy="@menuItem.Policy">
         <Authorized>
-            @GetGroupFragment(menuItem, currentLevel)
+            @GetGroupFragment(menuItem, currentLevel, displayName)
         </Authorized>
         <NotAuthorized>
             @if (!RequireAuthorization)
         {
-            @GetGroupFragment(menuItem, currentLevel)
+            @GetGroupFragment(menuItem, currentLevel, displayName)
         }
         </NotAuthorized>
     </AuthorizeView>;
     }
 
-    private RenderFragment GetGroupFragment(HUIMenuItem menuItem, int currentLevel)
+    private RenderFragment GetGroupFragment(HUIMenuItem menuItem, int currentLevel, string displayName)
     {
-        return @<MudNavGroup Title="@Localizer[menuItem.DisplayName]" Expanded="menuItem.IsExpanded" ExpandedChanged="v => HandleGroupExpansionChanged(v, menuItem)">
+        return @<MudNavGroup Title="@displayName" Expanded="menuItem.IsExpanded" ExpandedChanged="v => HandleGroupExpansionChanged(v, menuItem)">
         @foreach (var subMenuItem in menuItem.SubItems)
     {
         @GetMenuItemsRecursively(subMenuItem, currentLevel + 1)
@@ -157,9 +162,9 @@
     </MudNavGroup>;
     }
 
-    private RenderFragment GetLinkFragment(HUIMenuItem menuItem)
+    private RenderFragment GetLinkFragment(HUIMenuItem menuItem, string displayName)
     {
-        return @<MudNavLink Href="@menuItem.Url" Match="GetMatchLink(menuItem)" Disabled="@menuItem.Disabled">@Localizer[menuItem.DisplayName]</MudNavLink>;
+        return @<MudNavLink Href="@menuItem.Url" Match="GetMatchLink(menuItem)" Disabled="@menuItem.Disabled">@displayName</MudNavLink>;
     }
 
     private void HandleGroupExpansionChanged(bool expanded, HUIMenuItem menuItem)

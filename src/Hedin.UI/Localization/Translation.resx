@@ -219,4 +219,58 @@
   <data name="HUICommon.Close" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="HUICommandPalette.ButtonText" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="HUICommandPalette.Placeholder" xml:space="preserve">
+    <value>Search pages…</value>
+  </data>
+  <data name="HUICommandPalette.Label" xml:space="preserve">
+    <value>Search pages</value>
+  </data>
+  <data name="HUICommandPalette.Pages" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="HUICommandPalette.NoResults" xml:space="preserve">
+    <value>No results for &quot;{0}&quot;</value>
+  </data>
+  <data name="HUICommandPalette.Navigate" xml:space="preserve">
+    <value>to navigate</value>
+  </data>
+  <data name="HUICommandPalette.Open" xml:space="preserve">
+    <value>to open</value>
+  </data>
+  <data name="HUICommandPalette.Close" xml:space="preserve">
+    <value>to close</value>
+  </data>
+  <data name="HUICommandPalette.SearchIn" xml:space="preserve">
+    <value>Search in</value>
+  </data>
+  <data name="HUICommandPalette.SearchScope" xml:space="preserve">
+    <value>Search {0}</value>
+  </data>
+  <data name="HUICommandPalette.SearchScopeFor" xml:space="preserve">
+    <value>Search {0} for &quot;{1}&quot;</value>
+  </data>
+  <data name="HUICommandPalette.ScopePlaceholder" xml:space="preserve">
+    <value>Search {0}…</value>
+  </data>
+  <data name="HUICommandPalette.ScopeHint" xml:space="preserve">
+    <value>Type to search {0}</value>
+  </data>
+  <data name="HUICommandPalette.ScopeEntered" xml:space="preserve">
+    <value>Searching {0}. Press Backspace to go back.</value>
+  </data>
+  <data name="HUICommandPalette.ScopeLeft" xml:space="preserve">
+    <value>Searching pages</value>
+  </data>
+  <data name="HUICommandPalette.LeaveScope" xml:space="preserve">
+    <value>Leave {0}</value>
+  </data>
+  <data name="HUICommandPalette.EnterScope" xml:space="preserve">
+    <value>to search in</value>
+  </data>
+  <data name="HUICommandPalette.Back" xml:space="preserve">
+    <value>to go back</value>
+  </data>
 </root>

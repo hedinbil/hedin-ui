@@ -1,0 +1,61 @@
+<div class="d-flex flex-wrap align-center gap-3">
+    <HUICommandPaletteButton @ref="_palette"
+                             Items="_menuItems"
+                             Providers="_providers"
+                             RequireAuthorization="false" />
+    <MudButton Variant="Variant.Outlined"
+               StartIcon="@Icons.Material.Outlined.Tag"
+               OnClick="() => _palette!.OpenAsync(_orders)">Find order</MudButton>
+</div>
+<MudText Typo="Typo.body2" Class="mt-3">
+    Type "sales" and press Tab to search sales orders, or type "so 1002" to go straight there. Typing "1002" alone searches only
+    pages, then offers to search sales orders for it. Inside the search, Backspace or Esc goes back to pages. Type "fail" there to
+    see a failing provider hide its group.
+</MudText>
+
+@code {
+    private readonly List<HUIMenuItem> _menuItems = DemoMenu.Build();
+    private static readonly SalesOrderProvider _orders = new();
+    private readonly IHUICommandPaletteProvider[] _providers = [_orders];
+    private HUICommandPaletteButton? _palette;
+
+    /// <summary>
+    /// An example scoped provider: it is only searched after the user picks "Search Sales orders" or types "so ".
+    /// A real one would call a service; the palette debounces and cancels calls.
+    /// </summary>
+    private sealed class SalesOrderProvider : IHUICommandPaletteProvider
+    {
+        private static readonly (string Number, string Customer)[] Orders =
+        [
+            ("10021", "Northwind Traders"),
+            ("10022", "Contoso Ltd"),
+            ("10023", "Fabrikam Inc"),
+            ("10024", "Adventure Works"),
+            ("20031", "Tailspin Toys"),
+        ];
+
+        public string GroupTitle => "Sales orders";
+        public string? GroupIcon => Icons.Material.Outlined.Tag;
+        public int MinQueryLength => 1;
+        public IReadOnlyList<string> Keywords => ["so"];
+        public string? ScopePlaceholder => "Order number or customer…";
+
+        public async Task<IReadOnlyList<HUICommandPaletteResult>> SearchAsync(string query, CancellationToken ct)
+        {
+            await Task.Delay(400, ct); // Simulates a service call.
+
+            if (query.Contains("fail", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Simulated provider failure.");
+
+            return Orders
+                .Where(o => o.Number.Contains(query, StringComparison.OrdinalIgnoreCase)
+                            || o.Customer.Contains(query, StringComparison.OrdinalIgnoreCase))
+                .Select(o => new HUICommandPaletteResult(
+                    Title: $"SO-{o.Number}",
+                    Subtitle: o.Customer,
+                    Url: $"{PageRoute.CommandPalette}/procurement/ordering/orders?no={o.Number}",
+                    Monospace: true))
+                .ToList();
+        }
+    }
+}
